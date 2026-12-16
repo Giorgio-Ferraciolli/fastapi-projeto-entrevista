@@ -1,0 +1,26 @@
+# Arquivos que não precisam ir para a imagem da API
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.git/
+.gitignore
+.vscode/
+.idea/
+.claude/
+*.log
+monitoring/
+docker-compose.yml
+Dockerfile
+.dockerignore
+README.md
+.aws/
+.codex/
+.agents/
+docs/
+*.pem
+*.key
+*.pfx
+*.p12

@@ -1,0 +1,7 @@
+# Contingência manual. Usar com docker-compose.yml e --no-deps apenas para a API.
+# Recriar a API reinicializa os cadastros em memória. Consulte docs/rollback.md.
+services:
+  api:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+      OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: http://loki:3100/otlp/v1/logs

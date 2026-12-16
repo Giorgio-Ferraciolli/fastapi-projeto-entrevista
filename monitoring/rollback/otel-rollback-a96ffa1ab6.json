@@ -1,0 +1,74 @@
+{
+  "project": "otel-rollback-a96ffa1ab6",
+  "started": "2026-12-15T19:17:02.245194+00:00",
+  "images": {
+    "alloy": "sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189",
+    "api": "sha256:917aff7bf55778843215e9b9cf15b909226abe5fd0acccfba1fe37ccba4d835b",
+    "loki": "sha256:6a705de65df88aa0d90a44779606b0042722c86637335a73858f65f9fe9f9557",
+    "prometheus": "sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06",
+    "tempo": "sha256:d7f4c72e0bad2b42b4e7263b0addaf3f5bbc105cec6b1917eba0aae3b9b70364"
+  },
+  "stages": [
+    {
+      "stage": "alloy",
+      "http": 200,
+      "initial_ids": [
+        1,
+        2
+      ],
+      "trace_id": "503941c8133835ff87a7a63d454f34d1",
+      "request_id": "701fb0a3-607b-4720-9fc2-759fd875eb38",
+      "local_loki": true,
+      "local_tempo": true,
+      "prom_up_timestamps": [
+        1797362273.799,
+        1797362288.799
+      ],
+      "prom_http_200": true,
+      "simulated_otlp_paths": [
+        "/v1/logs",
+        "/v1/traces"
+      ]
+    },
+    {
+      "stage": "direto",
+      "http": 200,
+      "initial_ids": [
+        1,
+        2
+      ],
+      "trace_id": "aa6a2b76b1ef8a42b487107bca83431e",
+      "request_id": "c719e4b1-6dd6-4fae-be73-1150e9c876be",
+      "local_loki": true,
+      "local_tempo": true,
+      "prom_up_timestamps": [
+        1797362303.799,
+        1797362318.799
+      ],
+      "prom_http_200": true,
+      "simulated_otlp_paths": []
+    },
+    {
+      "stage": "restaurado",
+      "http": 200,
+      "initial_ids": [
+        1,
+        2
+      ],
+      "trace_id": "a2de9e65407b9c2ba151d8ee924ae910",
+      "request_id": "9cf7fc3c-6eb2-4929-8062-c1b2e3c78b93",
+      "local_loki": true,
+      "local_tempo": true,
+      "prom_up_timestamps": [
+        1797362333.799,
+        1797362348.799
+      ],
+      "prom_http_200": true,
+      "simulated_otlp_paths": [
+        "/v1/logs",
+        "/v1/traces"
+      ]
+    }
+  ],
+  "finished": "2026-12-15T19:19:20.231257+00:00"
+}

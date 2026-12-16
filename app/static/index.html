@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Console da API de Servidores</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f6f8; margin: 0; color: #333; }
+    .container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+    h1 { margin-bottom: 4px; }
+    .subtitulo { color: #666; margin-top: 0; }
+
+    /* Card de cada endpoint */
+    .endpoint { border: 1px solid; border-radius: 4px; margin-bottom: 12px; background: #fff; }
+    .cabecalho { display: flex; align-items: center; gap: 12px; padding: 8px; cursor: pointer; }
+    .metodo { color: #fff; font-weight: bold; width: 70px; text-align: center; padding: 6px 0; border-radius: 3px; }
+    .caminho { font-family: monospace; font-weight: bold; }
+    .corpo { display: none; padding: 12px; border-top: 1px solid #ddd; }
+    .endpoint.aberto .corpo { display: block; }
+
+    /* Cores por método (mesmo padrão do Swagger) */
+    .GET    { border-color: #61affe; } .GET    .metodo { background: #61affe; } .GET    .cabecalho { background: #ebf3fb; }
+    .POST   { border-color: #49cc90; } .POST   .metodo { background: #49cc90; } .POST   .cabecalho { background: #e8f6f0; }
+    .PUT    { border-color: #fca130; } .PUT    .metodo { background: #fca130; } .PUT    .cabecalho { background: #fbf1e6; }
+    .DELETE { border-color: #f93e3e; } .DELETE .metodo { background: #f93e3e; } .DELETE .cabecalho { background: #fae7e7; }
+
+    label { display: block; font-weight: bold; margin: 8px 0 4px; }
+    input, textarea { width: 100%; box-sizing: border-box; padding: 6px; font-family: monospace; }
+    textarea { height: 90px; }
+    button { margin-top: 10px; padding: 8px 20px; background: #4990e2; color: #fff; border: none; border-radius: 3px; cursor: pointer; }
+    button:hover { background: #3a7bc8; }
+
+    /* Área de resposta */
+    .resposta { margin-top: 12px; display: none; }
+    .info { font-size: 14px; margin-bottom: 6px; }
+    .status-ok { color: #2e7d32; font-weight: bold; }
+    .status-erro { color: #c62828; font-weight: bold; }
+    pre { background: #333; color: #eee; padding: 10px; border-radius: 3px; overflow-x: auto; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>API de Gerenciamento de Servidores</h1>
+    <p class="subtitulo">Console simples para enviar requisições à API</p>
+    <div id="endpoints"></div>
+  </div>
+
+  <script>
+    // Endpoints exibidos na tela
+    // temId: exige o campo servidor_id | temCorpo: exige corpo JSON
+    const ENDPOINTS = [
+      { metodo: "GET",    caminho: "/servidores",               resumo: "Listar servidores" },
+      { metodo: "POST",   caminho: "/servidores",               resumo: "Criar servidor",     temCorpo: true },
+      { metodo: "GET",    caminho: "/servidores/{servidor_id}", resumo: "Buscar servidor",    temId: true },
+      { metodo: "PUT",    caminho: "/servidores/{servidor_id}", resumo: "Atualizar servidor", temId: true, temCorpo: true },
+      { metodo: "DELETE", caminho: "/servidores/{servidor_id}", resumo: "Excluir servidor",   temId: true },
+    ];
+
+    // Corpo de exemplo para POST e PUT
+    const CORPO_EXEMPLO = JSON.stringify({ hostname: "server03", ip: "192.168.1.12" }, null, 2);
+
+    // Monta um card para cada endpoint
+    ENDPOINTS.forEach((ep, i) => {
+      const card = document.createElement("div");
+      card.className = `endpoint ${ep.metodo}`;
+      card.innerHTML = `
+        <div class="cabecalho">
+          <span class="metodo">${ep.metodo}</span>
+          <span class="caminho">${ep.caminho}</span>
+          <span>${ep.resumo}</span>
+        </div>
+        <div class="corpo">
+          ${ep.temId ? `<label>servidor_id</label><input type="number" id="id-${i}" value="1">` : ""}
+          ${ep.temCorpo ? `<label>Corpo (JSON)</label><textarea id="corpo-${i}">${CORPO_EXEMPLO}</textarea>` : ""}
+          <button onclick="executar(${i})">Executar</button>
+          <div class="resposta" id="resposta-${i}">
+            <div class="info" id="info-${i}"></div>
+            <pre id="saida-${i}"></pre>
+          </div>
+        </div>`;
+
+      // Abre/fecha o card ao clicar no cabeçalho
+      card.querySelector(".cabecalho").onclick = () => card.classList.toggle("aberto");
+      document.getElementById("endpoints").appendChild(card);
+    });
+
+    // Envia a requisição e mostra status, duração, X-Request-ID, Trace ID e corpo da resposta
+    async function executar(i) {
+      const ep = ENDPOINTS[i];
+      let url = ep.caminho;
+      const opcoes = { method: ep.metodo, headers: {} };
+
+      if (ep.temId) {
+        url = url.replace("{servidor_id}", document.getElementById(`id-${i}`).value);
+      }
+      if (ep.temCorpo) {
+        opcoes.headers["Content-Type"] = "application/json";
+        opcoes.body = document.getElementById(`corpo-${i}`).value;
+      }
+
+      const info = document.getElementById(`info-${i}`);
+      const saida = document.getElementById(`saida-${i}`);
+      document.getElementById(`resposta-${i}`).style.display = "block";
+
+      const inicio = performance.now();
+      try {
+        const resp = await fetch(url, opcoes);
+        const duracao = (performance.now() - inicio).toFixed(0);
+        const texto = await resp.text();
+
+        const classe = resp.ok ? "status-ok" : "status-erro";
+        const requestId = resp.headers.get("X-Request-ID") || "-";
+        const traceId = resp.headers.get("X-Trace-ID") || "-";
+        const status = document.createElement("span");
+        status.className = classe;
+        status.textContent = resp.status;
+        info.replaceChildren(`${ep.metodo} ${url} → `, status,
+          ` | ${duracao} ms | X-Request-ID: ${requestId}`, document.createElement("br"),
+          `Trace ID: ${traceId}`);
+
+        // Formata como JSON quando possível (o DELETE retorna corpo vazio)
+        try { saida.textContent = JSON.stringify(JSON.parse(texto), null, 2); }
+        catch { saida.textContent = texto || "(sem conteúdo)"; }
+      } catch (erro) {
+        info.innerHTML = `<span class="status-erro">Falha na requisição</span>`;
+        saida.textContent = erro.message;
+      }
+    }
+  </script>
+</body>
+</html>

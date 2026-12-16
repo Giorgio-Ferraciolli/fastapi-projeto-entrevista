@@ -1,0 +1,55 @@
+{
+  "apiVersion": "rules.alerting.grafana.app/v1beta1",
+  "kind": "AlertRule",
+  "metadata": {
+    "name": "fastapi-http-5xx",
+    "annotations": {
+      "grafana.app/folder": "fastapi-observability",
+      "grafana.com/provenance": "api"
+    }
+  },
+  "spec": {
+    "title": "FastAPI • Erros HTTP 5xx",
+    "trigger": {
+      "interval": "1m"
+    },
+    "for": "5m",
+    "noDataState": "Ok",
+    "execErrState": "Error",
+    "labels": {
+      "service": "api-servidores",
+      "environment": "local",
+      "severity": "warning",
+      "team": "observability",
+      "managed_by": "codex"
+    },
+    "annotations": {
+      "summary": "FastAPI • Erros HTTP 5xx",
+      "description": "Mais de 5% de respostas 5xx por 5 minutos. Janela de 15 minutos com pelo menos 10 requisições e 2 erros estimados.",
+      "dashboard_url": "/d/alpxmr"
+    },
+    "expressions": {
+      "A": {
+        "datasourceUID": "grafanacloud-prom",
+        "relativeTimeRange": {
+          "from": "15m",
+          "to": "0s"
+        },
+        "model": {
+          "expr": "(100 * (sum(increase(api_requests_total{job=\"fastapi\",service_name=\"api-servidores\",route!~\"unmatched|/teste-.*\",status_code=~\"5..\"}[15m])) or (0 * sum(increase(api_requests_total{job=\"fastapi\",service_name=\"api-servidores\",route!~\"unmatched|/teste-.*\"}[15m])))) / sum(increase(api_requests_total{job=\"fastapi\",service_name=\"api-servidores\",route!~\"unmatched|/teste-.*\"}[15m]))) and (sum(increase(api_requests_total{job=\"fastapi\",service_name=\"api-servidores\",route!~\"unmatched|/teste-.*\"}[15m])) >= 10) and (sum(increase(api_requests_total{job=\"fastapi\",service_name=\"api-servidores\",route!~\"unmatched|/teste-.*\",status_code=~\"5..\"}[15m])) >= 2)",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      },
+      "B": {
+        "source": true,
+        "model": {
+          "type": "math",
+          "expression": "$A > 5",
+          "refId": "B"
+        }
+      }
+    }
+  }
+}

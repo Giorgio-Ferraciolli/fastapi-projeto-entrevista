@@ -1,0 +1,118 @@
+services:
+  # API FastAPI construída a partir do Dockerfile da raiz
+  api:
+    build: .
+    image: api-servidores:latest
+    container_name: api
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: http://alloy:4318/v1/logs
+      OTEL_SERVICE_NAME: api-servidores
+      OTEL_RESOURCE_ATTRIBUTES: service.namespace=projeto-fastapi,deployment.environment=local
+    depends_on:
+      - alloy
+    restart: unless-stopped
+
+  # Coleta as métricas expostas pela API em /metrics
+  # e recebe via remote write as métricas geradas pelo Tempo
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # Permite o Tempo enviar métricas de APM (span-metrics / service graph)
+      - --web.enable-remote-write-receiver
+      # Armazena exemplars (ligação métrica -> trace)
+      - --enable-feature=exemplar-storage
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      # Arquivo de configuração (somente leitura)
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      # Persiste os dados coletados
+      - prometheus_data:/prometheus
+    depends_on:
+      - api
+    restart: unless-stopped
+
+
+  alloy:
+    image: grafana/alloy:latest
+    container_name: alloy
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:12345:12345"   # Interface local do Alloy
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy_data:/var/lib/alloy/data
+    depends_on:
+      - loki
+      - tempo
+    restart: unless-stopped
+
+
+  # Armazena os traces enviados pela API via OTLP
+  tempo:
+    # Versão fixada: o Tempo 3.x mudou a arquitetura e usa outra configuração
+    image: grafana/tempo:2.10.0
+    container_name: tempo
+    # Simplifica permissões do volume (ambiente de laboratório)
+    user: root
+    command: ["-config.file=/etc/tempo.yaml"]
+    ports:
+      - "127.0.0.1:3200:3200"   # API do Tempo (usada pelo Grafana)
+      - "127.0.0.1:4317:4317"   # OTLP gRPC
+      - "127.0.0.1:4318:4318"   # OTLP HTTP
+    volumes:
+      - ./monitoring/tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo_data:/var/tempo
+    restart: unless-stopped
+
+  # Armazena os logs enviados pela API via OTLP
+  loki:
+    image: grafana/loki:3.6.0
+    container_name: loki
+    # Simplifica permissões do volume (ambiente de laboratório), igual ao Tempo
+    user: root
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    ports:
+      - "127.0.0.1:3100:3100"   # API HTTP do Loki (OTLP em /otlp/v1/logs)
+    volumes:
+      - ./monitoring/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki_data:/loki
+    restart: unless-stopped
+
+  # Dashboards para visualizar métricas, traces e logs
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      # Persiste dashboards e configurações
+      - grafana_data:/var/lib/grafana
+      # Cria os datasources Prometheus e Tempo automaticamente
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+      - tempo
+      - loki
+    restart: unless-stopped
+
+# Volumes nomeados para manter os dados entre reinicializações
+volumes:
+  prometheus_data:
+  tempo_data:
+  grafana_data:
+  loki_data:
+  alloy_data:

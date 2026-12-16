@@ -1,0 +1,24 @@
+[
+  {
+    "integration": "email",
+    "outcome": "success",
+    "receiver": "fastapi-observability-email",
+    "ruleUIDs": [
+      "fastapi-test-1797348566"
+    ],
+    "status": "resolved",
+    "timestamp": "2026-12-15T15:32:02.358924342Z",
+    "uuid": "a6c772f9-1861-4648-a5d3-4eae78e66b73"
+  },
+  {
+    "integration": "email",
+    "outcome": "success",
+    "receiver": "fastapi-observability-email",
+    "ruleUIDs": [
+      "fastapi-test-1797348566"
+    ],
+    "status": "firing",
+    "timestamp": "2026-12-15T15:31:02.438954398Z",
+    "uuid": "b13e0b6c-002d-4a28-8376-1eee07f41307"
+  }
+]

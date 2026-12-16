@@ -1,0 +1,48 @@
+# Loki 3.x em modo monolítico com armazenamento local (laboratório)
+# Recebe os logs da API via OTLP em /otlp/v1/logs
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  log_level: info
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+
+schema_config:
+  configs:
+    - from: 2024-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  # Necessário para OTLP: trace_id, span_id e atributos viram structured metadata
+  allow_structured_metadata: true
+  # Usado pelo Logs Drilldown do Grafana
+  volume_enabled: true
+  # Mesma retenção dos traces no Tempo
+  retention_period: 48h
+
+# Aplica a retenção apagando dados antigos
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+# Detecta padrões de log (aba "Patterns" do Logs Drilldown)
+pattern_ingester:
+  enabled: true

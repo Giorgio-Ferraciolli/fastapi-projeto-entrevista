@@ -1,0 +1,55 @@
+{
+  "apiVersion": "rules.alerting.grafana.app/v1beta1",
+  "kind": "AlertRule",
+  "metadata": {
+    "name": "fastapi-api-down",
+    "annotations": {
+      "grafana.app/folder": "fastapi-observability",
+      "grafana.com/provenance": "api"
+    }
+  },
+  "spec": {
+    "title": "FastAPI • API indisponível",
+    "trigger": {
+      "interval": "1m"
+    },
+    "for": "2m",
+    "noDataState": "NoData",
+    "execErrState": "Error",
+    "labels": {
+      "service": "api-servidores",
+      "environment": "local",
+      "severity": "critical",
+      "team": "observability",
+      "managed_by": "codex"
+    },
+    "annotations": {
+      "summary": "FastAPI • API indisponível",
+      "description": "O scrape de api-servidores falhou por 2 minutos. Confira o alvo e a conectividade do Alloy.",
+      "dashboard_url": "/d/alpxmr"
+    },
+    "expressions": {
+      "A": {
+        "datasourceUID": "grafanacloud-prom",
+        "relativeTimeRange": {
+          "from": "15m",
+          "to": "0s"
+        },
+        "model": {
+          "expr": "up{job=\"fastapi\",service_name=\"api-servidores\"}",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      },
+      "B": {
+        "source": true,
+        "model": {
+          "type": "math",
+          "expression": "$A == 0",
+          "refId": "B"
+        }
+      }
+    }
+  }
+}

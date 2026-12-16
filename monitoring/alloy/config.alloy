@@ -1,0 +1,82 @@
+otelcol.auth.basic "cloud" {
+  username = sys.env("GRAFANA_CLOUD_OTLP_USERNAME")
+  password = sys.env("GRAFANA_CLOUD_OTLP_TOKEN")
+}
+
+
+otelcol.exporter.otlphttp "cloud" {
+  client {
+    endpoint = sys.env("GRAFANA_CLOUD_OTLP_ENDPOINT")
+    auth     = otelcol.auth.basic.cloud.handler
+  }
+}
+
+otelcol.exporter.otlphttp "local_tempo" {
+  client {
+    endpoint = "http://tempo:4318"
+  }
+}
+
+otelcol.exporter.otlphttp "local_loki" {
+  client {
+    endpoint = "http://loki:3100/otlp"
+  }
+}
+
+otelcol.receiver.otlp "app" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    metrics = [otelcol.processor.batch.app.input]
+    logs    = [otelcol.processor.batch.app.input]
+    traces  = [otelcol.processor.batch.app.input]
+  }
+}
+
+otelcol.processor.batch "app" {
+  output {
+    metrics = [otelcol.exporter.otlphttp.cloud.input]
+
+    logs = [
+      otelcol.exporter.otlphttp.cloud.input,
+      otelcol.exporter.otlphttp.local_loki.input,
+    ]
+
+    traces = [
+      otelcol.exporter.otlphttp.cloud.input,
+      otelcol.exporter.otlphttp.local_tempo.input,
+    ]
+  }
+}
+
+prometheus.remote_write "cloud" {
+  endpoint {
+    url = sys.env("GRAFANA_CLOUD_PROMETHEUS_URL")
+
+    basic_auth {
+      username = sys.env("GRAFANA_CLOUD_PROMETHEUS_USERNAME")
+      password = sys.env("GRAFANA_CLOUD_PROMETHEUS_TOKEN")
+    }
+  }
+}
+
+prometheus.scrape "api" {
+  job_name        = "fastapi"
+  metrics_path    = "/metrics"
+  scrape_interval = "15s"
+
+  targets = [
+    {
+      "__address__" = "api:8000",
+      "service_name" = "api-servidores",
+    },
+  ]
+
+  forward_to = [prometheus.remote_write.cloud.receiver]
+}

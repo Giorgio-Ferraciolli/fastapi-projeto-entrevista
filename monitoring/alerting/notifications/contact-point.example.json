@@ -1,0 +1,24 @@
+{
+  "apiVersion": "notifications.alerting.grafana.app/v1beta1",
+  "kind": "Receiver",
+  "metadata": {
+    "name": "fastapi-observability-email",
+    "annotations": {
+      "grafana.com/provenance": "api"
+    }
+  },
+  "spec": {
+    "title": "fastapi-observability-email",
+    "integrations": [
+      {
+        "type": "email",
+        "version": "v1",
+        "disableResolveMessage": false,
+        "settings": {
+          "addresses": "alertas@example.org",
+          "singleEmail": true
+        }
+      }
+    ]
+  }
+}

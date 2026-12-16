@@ -1,0 +1,8 @@
+{
+  "url": "https://sua-stack.grafana.net",
+  "namespace": "stacks-0000000",
+  "folder": {
+    "uid": "fastapi-observability",
+    "title": "FastAPI - Observabilidade"
+  }
+}

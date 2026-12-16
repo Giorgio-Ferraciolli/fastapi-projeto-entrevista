@@ -1,0 +1,12 @@
+# Intervalo padrão de coleta e avaliação de regras
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Coleta as métricas da API pelo nome do serviço no compose, porta 8000
+  - job_name: "fastapi"
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - api:8000
